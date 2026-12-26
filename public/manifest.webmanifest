@@ -1,0 +1,52 @@
+{
+  "id": "/",
+  "name": "Manuel & Joelma — Cerimónia de Pedido",
+  "short_name": "M&J Convites",
+  "description": "Convites digitais com QR Code e controlo de entradas da Cerimónia de Pedido de Manuel Alexandre Girão e Joelma Marisa Afonso Canga — 30 de Janeiro de 2027, Negage (Missão).",
+  "lang": "pt",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FAF5EC",
+  "theme_color": "#7A1F2B",
+  "categories": ["events", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Validar convites",
+      "short_name": "Validar",
+      "description": "Abrir a leitura de QR Code na receção",
+      "url": "/validar",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Painel de gestão",
+      "short_name": "Painel",
+      "description": "Gerir convidados, convites e relatórios",
+      "url": "/admin",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

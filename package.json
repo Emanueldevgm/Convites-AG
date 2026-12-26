@@ -1,0 +1,54 @@
+{
+  "name": "convite-manuel-joelma",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch --clear-screen=false server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build && node scripts/build-server.mjs",
+    "build:web": "vite build",
+    "build:server": "node scripts/build-server.mjs",
+    "start": "node dist-server/index.js --prod",
+    "assets": "tsx server/scripts/build-assets.ts",
+    "icons": "node scripts/generate-pwa-icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
+    "express": "^5.3.0",
+    "jszip": "^3.10.2",
+    "lenis": "1.3.26",
+    "lucide-react": "^1.96.0",
+    "motion": "14.0.0",
+    "partycles": "1.2.6",
+    "qrcode": "1.5.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "^7.18.5",
+    "react-scroll-parallax": "3.5.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "4.3.1",
+    "autoprefixer": "10.4.19",
+    "concurrently": "^10.1.0",
+    "esbuild": "0.25.0",
+    "postcss": "8.4.38",
+    "tailwindcss": "3.4.4",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "5.3.1"
+  },
+  "overrides": {
+    "esbuild": "0.25.0"
+  }
+}

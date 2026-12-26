@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-server
+.env
+.env.local
+.DS_Store
+*.log
+
+# Dados privados da plataforma (credenciais, sessões, convidados, convites e cópias).
+storage/
+
+# Modelos personalizados criados pelo painel (ficheiros gerados em runtime).
+public/templates/personalizado-*/
