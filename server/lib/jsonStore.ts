@@ -60,6 +60,48 @@ export class JsonStore<T> {
     return run
   }
 
+  /**
+   * Bloqueio entre processos (Desktop e servidor Web podem partilhar os mesmos ficheiros JSON).
+   * Usa um ficheiro `.lock` exclusivo ao lado do ficheiro de dados.
+   */
+  private async withFileLock<R>(task: () => Promise<R>): Promise<R> {
+    const lockPath = `${this.filePath}.lock`
+    await fs.mkdir(path.dirname(lockPath), { recursive: true })
+    const started = Date.now()
+    for (;;) {
+      try {
+        const handle = await fs.open(lockPath, 'wx')
+        try {
+          await handle.writeFile(JSON.stringify({ pid: process.pid, at: Date.now() }), 'utf8')
+        } finally {
+          await handle.close()
+        }
+        break
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code !== 'EEXIST') throw error
+        try {
+          const stat = await fs.stat(lockPath)
+          if (Date.now() - stat.mtimeMs > 30_000) {
+            await fs.rm(lockPath, { force: true }).catch(() => undefined)
+            continue
+          }
+        } catch {
+          continue
+        }
+        if (Date.now() - started > 20_000) {
+          throw new Error(`Tempo esgotado à espera do bloqueio do armazenamento (${this.name}).`)
+        }
+        await sleep(35 + Math.floor(Math.random() * 60))
+      }
+    }
+    try {
+      return await task()
+    } finally {
+      await fs.rm(lockPath, { force: true }).catch(() => undefined)
+    }
+  }
+
   private async readRaw(): Promise<T> {
     try {
       const content = await fs.readFile(this.filePath, 'utf8')
@@ -82,36 +124,42 @@ export class JsonStore<T> {
    * O valor devolvido pelo mutator é devolvido ao chamador.
    */
   update<R>(mutator: (draft: T) => R | Promise<R>): Promise<R> {
-    return this.enqueue(async () => {
-      const current = await this.readRaw()
-      const draft = structuredClone(current)
-      const result = await mutator(draft)
-      const valid = this.validate(draft)
-      await this.writeRaw(valid)
-      return result
-    })
+    return this.enqueue(() =>
+      this.withFileLock(async () => {
+        const current = await this.readRaw()
+        const draft = structuredClone(current)
+        const result = await mutator(draft)
+        const valid = this.validate(draft)
+        await this.writeRaw(valid)
+        return result
+      }),
+    )
   }
 
   /** Substitui todo o conteúdo de forma atómica. */
   replace(data: T): Promise<void> {
-    return this.enqueue(async () => {
-      const valid = this.validate(data)
-      await this.writeRaw(valid)
-    })
+    return this.enqueue(() =>
+      this.withFileLock(async () => {
+        const valid = this.validate(data)
+        await this.writeRaw(valid)
+      }),
+    )
   }
 
   /** Repõe o conteúdo a partir de um backup existente. */
   restoreBackup(fileName: string): Promise<T> {
-    return this.enqueue(async () => {
-      if (!isValidBackupFileName(fileName)) {
-        throw new Error('Nome de ficheiro de backup inválido.')
-      }
-      const backupPath = path.join(this.backupDir, fileName)
-      const content = await fs.readFile(backupPath, 'utf8')
-      const valid = this.validate(JSON.parse(content))
-      await this.writeRaw(valid)
-      return valid
-    })
+    return this.enqueue(() =>
+      this.withFileLock(async () => {
+        if (!isValidBackupFileName(fileName)) {
+          throw new Error('Nome de ficheiro de backup inválido.')
+        }
+        const backupPath = path.join(this.backupDir, fileName)
+        const content = await fs.readFile(backupPath, 'utf8')
+        const valid = this.validate(JSON.parse(content))
+        await this.writeRaw(valid)
+        return valid
+      }),
+    )
   }
 
   private async writeRaw(data: T): Promise<void> {

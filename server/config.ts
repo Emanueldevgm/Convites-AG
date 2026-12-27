@@ -1,3 +1,4 @@
+import os from 'node:os'
 import path from 'node:path'
 
 /** Diretório raiz do projecto (o processo deve ser iniciado na raiz). */
@@ -60,6 +61,15 @@ export function allowedOrigins(): string[] {
     for (const origin of process.env.EXTRA_ORIGINS.split(',')) {
       const trimmed = origin.trim()
       if (trimmed) list.add(trimmed)
+    }
+  }
+  // Permitir acesso à versão web a partir de outros dispositivos na rede local (LAN).
+  for (const addresses of Object.values(os.networkInterfaces())) {
+    for (const address of addresses ?? []) {
+      if (address.family === 'IPv4' && !address.internal) {
+        list.add(`http://${address.address}:${PORT}`)
+        list.add(`http://${address.address}:5173`)
+      }
     }
   }
   return [...list]

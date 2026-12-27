@@ -1,7 +1,7 @@
 {
   "name": "convite-manuel-joelma",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c magenta,cyan \"npm:dev:api\" \"npm:dev:web\"",
@@ -15,6 +15,7 @@
     "icons": "node scripts/generate-pwa-icons.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
+    "web:start": "node scripts/start-web.mjs",
     "tauri": "tauri",
     "desktop:build": "npm run build && node scripts/prepare-tauri.mjs && tauri build",
     "desktop:build:prepare": "npm run build && node scripts/prepare-tauri.mjs",

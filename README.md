@@ -127,6 +127,7 @@ Guarde as credenciais num local seguro, altere a palavra-passe no painel
 | `npm run preview` | Pré-visualização estática do build do Vite (sem API) |
 | `npm run desktop:build` | Compila a app desktop Windows (Tauri) e gera instaladores `.exe`/MSI |
 | `npm run desktop:dev` | Executa a app desktop em modo desenvolvimento |
+| `npm run web:start` | Arranca a versão web em produção a partilhar os dados do Desktop (porta `8787`) |
 
 ### Aplicação desktop Windows offline (Tauri)
 
@@ -148,8 +149,8 @@ O script prepara `src-tauri/resources` (Node portátil, `dist`, `dist-server`,
 em:
 
 ```
-src-tauri/target/release/bundle/nsis/Convites Manuel e Joelma_2.0.1_x64-setup.exe
-src-tauri/target/release/bundle/msi/Convites Manuel e Joelma_2.0.1_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Convites Manuel e Joelma_2.0.2_x64-setup.exe
+src-tauri/target/release/bundle/msi/Convites Manuel e Joelma_2.0.2_x64_en-US.msi
 ```
 
 (O nome exacto pode variar ligeiramente com a versão do Tauri.)
@@ -177,6 +178,58 @@ Ao abrir a aplicação:
   convites a partir dessa instância (ou recompile o desktop com
   `APP_URL`/`PORT` acessíveis). A validação manual do token continua a
   funcionar offline no PC.
+
+### Usar Desktop e Web em conjunto (dados partilhados)
+
+O Desktop e a versão Web podem funcionar ao mesmo tempo sobre os **mesmos
+dados** (evento, convidados, convites, modelos, utilizadores, sessões e
+relatórios), guardados em `%APPDATA%\com.manueljoelma.convites\storage`. As
+escritas usam bloqueio entre processos para evitar conflitos quando ambos
+escrevem em simultâneo.
+
+1. **Desktop**: abra a aplicação instalada (janela nativa + servidor local em
+   `http://localhost:8791`, também acessível na rede local em
+   `http://<IP-DO-PC>:8791`).
+2. **Web**: na raiz do projecto execute:
+
+   ```powershell
+   npm run web:start
+   ```
+
+   Arranca o servidor Web em `http://localhost:8787` (e em
+   `http://<IP-DO-PC>:8787` na rede local), a usar exactamente o mesmo
+   `storage` e `public` do Desktop, mesmo com a janela Desktop fechada
+   (requer Node.js instalado; o Desktop não requer).
+
+3. **Configuração opcional** em
+   `%APPDATA%\com.manueljoelma.convites\config.json`:
+
+   ```json
+   {
+     "appUrl": "http://192.168.8.36:8787",
+     "webPort": 8787
+   }
+   ```
+
+   - `appUrl`: URL pública usada nos QR Codes dos convites (tanto no Desktop
+     como na Web), normalmente o IP do PC na rede local ou um domínio público
+     (ex.: `https://convites.exemplo.com`).
+   - `webPort`: porta da versão Web (por omissão `8787`).
+   - O Desktop lê `appUrl` ao arrancar; `npm run web:start` lê `appUrl` e
+     `webPort`. Variáveis de ambiente `APP_URL`, `PORT`, `STORAGE_DIR` e
+     `PUBLIC_DIR` têm prioridade sobre o ficheiro.
+   - Se o IP do PC mudar, actualize `appUrl` e reinicie o Desktop e a Web. Os
+     convites já emitidos mantêm o URL antigo no QR, mas o código/token
+     continua válido na página de validação (leitura do QR ou introdução
+     manual).
+   - Para acesso a partir de telemóveis na mesma rede Wi-Fi, permita Node.js
+     (ou as portas `8787`/`8791`) na firewall do Windows em redes privadas.
+   - Para acesso fora da rede local, use um domínio/hospedagem (ou túnel
+     HTTPS) e defina `appUrl`/`APP_URL` para esse endereço público.
+
+A versão web clássica (`npm run build && npm start`, porta `8787`) continua
+disponível para instalações independentes, mas usa `storage/` na raiz do
+projecto. Para partilhar dados com o Desktop use `npm run web:start`.
 
 ### Produção
 

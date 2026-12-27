@@ -100,6 +100,27 @@ pub fn run() {
         ),
       );
 
+      let mut configured_app_url = std::env::var("APP_URL")
+        .ok()
+        .map(|value| value.trim().trim_end_matches('/').to_string())
+        .filter(|value| !value.is_empty());
+
+      // Configuração opcional em %APPDATA%\com.manueljoelma.convites\config.json
+      // Ex.: { "appUrl": "http://192.168.8.36:8787" } para QR Codes apontarem para a versão web.
+      if configured_app_url.is_none() {
+        if let Ok(content) = std::fs::read_to_string(app_dir.join("config.json")) {
+          if let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) {
+            configured_app_url = value
+              .get("appUrl")
+              .and_then(|entry| entry.as_str())
+              .map(|text| text.trim().trim_end_matches('/').to_string())
+              .filter(|text| !text.is_empty());
+          }
+        }
+      }
+      let app_url = configured_app_url.unwrap_or_else(|| "http://localhost:8791".to_string());
+      write_desktop_log(&desktop_log, &format!("APP_URL dos QR Codes: {app_url}"));
+
       let addr: std::net::SocketAddr = "127.0.0.1:8791".parse().expect("endereço válido");
       let server_already_running =
         TcpStream::connect_timeout(&addr, Duration::from_millis(150)).is_ok();
@@ -120,7 +141,7 @@ pub fn run() {
           .arg(&server_script)
           .arg("--prod")
           .env("PORT", "8791")
-          .env("APP_URL", "http://localhost:8791")
+          .env("APP_URL", &app_url)
           .env("STORAGE_DIR", &storage_dir)
           .env("PUBLIC_DIR", &public_dir)
           .env("APP_ROOT", &app_root)
