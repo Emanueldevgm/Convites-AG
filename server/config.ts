@@ -16,8 +16,11 @@ export const APP_URL = (
 
 export const STORAGE_DIR = path.resolve(process.env.STORAGE_DIR || path.join(ROOT_DIR, 'storage'))
 export const BACKUP_DIR = path.join(STORAGE_DIR, 'backups')
-export const PUBLIC_DIR = path.join(ROOT_DIR, 'public')
+/** Diretório público gravável (no desktop aponta para %APPDATA% para suportar modelos personalizados). */
+export const PUBLIC_DIR = path.resolve(process.env.PUBLIC_DIR || path.join(ROOT_DIR, 'public'))
 export const PUBLIC_TEMPLATES_DIR = path.join(PUBLIC_DIR, 'templates')
+/** Modelos públicos fornecidos com a aplicação (semente quando PUBLIC_DIR é externo). */
+export const SOURCE_PUBLIC_TEMPLATES_DIR = path.join(ROOT_DIR, 'public', 'templates')
 export const DIST_DIR = path.join(ROOT_DIR, 'dist')
 export const FONTS_DIR = path.join(ROOT_DIR, 'server', 'assets', 'fonts')
 

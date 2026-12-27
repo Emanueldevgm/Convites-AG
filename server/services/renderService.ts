@@ -15,8 +15,11 @@ import type {
   TemplateRecord,
 } from '../../shared/types.js'
 import { FONT_FAMILIES, FONT_FILES } from '../../shared/types.js'
-import { FONTS_DIR, PUBLIC_DIR, PUBLIC_TEMPLATES_DIR } from '../config.js'
+import { FONTS_DIR, PUBLIC_TEMPLATES_DIR } from '../config.js'
 import { FIELD_ROLES } from '../lib/validators.js'
+
+/** Largura de exportação dos convites (4K, proporção 2:3 → 2160×3240 nos modelos base). */
+export const INVITATION_EXPORT_WIDTH = 2160
 
 const fontsRegistered = new Set<string>()
 
@@ -509,7 +512,8 @@ export async function renderInvitation(options: {
 }): Promise<RenderResult> {
   ensureFonts()
   const { template, event, qrPayload } = options
-  const scale = options.scale ?? 1
+  // Por omissão exporta em 4K (largura 2160 px). Os previews passam uma escala explícita.
+  const scale = options.scale ?? INVITATION_EXPORT_WIDTH / template.width
   const guest = { name: options.guestName || 'Nome do Convidado', table: options.guestTable || '' }
 
   const canvas = createCanvas(Math.round(template.width * scale), Math.round(template.height * scale))
@@ -539,32 +543,42 @@ export async function renderInvitation(options: {
     drawTextField(ctx, role, content, spec)
   }
 
-  // 5. QR Code
+  // 5. QR Code — desenhado em píxeis físicos (1:1) para máxima nitidez no PNG 4K.
   const qr = layout.qr
+  const qrX = qr.x * scale
+  const qrY = qr.y * scale
+  const qrSize = qr.size * scale
+  const qrRadius = 10 * scale
+  const innerPhysical = Math.max(64, Math.round((qr.size - qr.margin * 2) * scale))
   const qrBuffer = await QRCode.toBuffer(qrPayload, {
     errorCorrectionLevel: 'M',
     margin: 0,
-    width: Math.max(128, Math.round(qr.size * 2)),
+    width: innerPhysical,
     color: { dark: qr.dark, light: qr.background },
   })
   const qrImage = await loadImage(qrBuffer)
   ctx.save()
-  roundedRect(ctx, qr.x, qr.y, qr.size, qr.size, 10)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  roundedRect(ctx, qrX, qrY, qrSize, qrSize, qrRadius)
   ctx.fillStyle = qr.background
   ctx.fill()
   ctx.strokeStyle = 'rgba(120, 90, 40, 0.22)'
-  ctx.lineWidth = 1
-  roundedRect(ctx, qr.x, qr.y, qr.size, qr.size, 10)
+  ctx.lineWidth = Math.max(1, scale)
+  roundedRect(ctx, qrX, qrY, qrSize, qrSize, qrRadius)
   ctx.stroke()
-  const inner = qr.size - qr.margin * 2
+  // Alinhado ao píxel inteiro e sem reamostragem para os módulos do QR não perderem definição.
+  const innerX = Math.round(qrX + qr.margin * scale)
+  const innerY = Math.round(qrY + qr.margin * scale)
+  const qrOffsetX = Math.floor((innerPhysical - qrImage.width) / 2)
+  const qrOffsetY = Math.floor((innerPhysical - qrImage.height) / 2)
   ctx.imageSmoothingEnabled = false
-  ctx.drawImage(qrImage, qr.x + qr.margin, qr.y + qr.margin, inner, inner)
+  ctx.drawImage(qrImage, innerX + qrOffsetX, innerY + qrOffsetY, qrImage.width, qrImage.height)
   ctx.restore()
 
   return {
     buffer: canvas.toBuffer('image/png'),
-    width: Math.round(template.width * scale),
-    height: Math.round(template.height * scale),
+    width: canvas.width,
+    height: canvas.height,
   }
 }
 

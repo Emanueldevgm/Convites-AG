@@ -6,7 +6,12 @@ import { PUBLIC_TEMPLATES_DIR, STORAGE_DIR } from '../config.js'
 import { AppError } from '../lib/errors.js'
 import { validateTemplateRecord, validateTemplatesFile } from '../lib/validators.js'
 import { addLog } from './logService.js'
-import { clearBackgroundCache, renderPreview, writeTemplatePreview } from './renderService.js'
+import {
+  INVITATION_EXPORT_WIDTH,
+  clearBackgroundCache,
+  renderPreview,
+  writeTemplatePreview,
+} from './renderService.js'
 import { eventStore, templatesStore } from './stores.js'
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024
@@ -131,10 +136,14 @@ export async function createTemplate(input: CreateTemplateInput, actor: string):
     templates[0]
   if (!base) templateError('Não existe nenhum modelo base para clonar.')
 
+  // Guarda o fundo personalizado na resolução de exportação 4K (2160 px de largura),
+  // mantendo as coordenadas lógicas do modelo base (1024×1536).
+  const exportWidth = INVITATION_EXPORT_WIDTH
+  const exportHeight = Math.round(exportWidth * (base.height / base.width))
   const normalized = await decodeAndNormalizeBackground(
     String(input.backgroundDataUrl ?? ''),
-    base.width,
-    base.height,
+    exportWidth,
+    exportHeight,
   )
 
   // Gera um identificador único (verifica registo e pasta existente)

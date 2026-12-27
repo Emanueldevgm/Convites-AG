@@ -5,16 +5,23 @@ import { loadEnvFile } from './loadEnv.js'
 const loaded = loadEnvFile()
 if (loaded.length > 0) console.log(`[env] Variáveis carregadas: ${loaded.join(', ')}`)
 
-const [{ createApp }, config, { ensureOwnerAccount, cleanupSessions }, stores, { ensureBuiltInBackgrounds }, templateService, guestService] =
-  await Promise.all([
-    import('./app.js'),
-    import('./config.js'),
-    import('./services/authService.js'),
-    import('./services/stores.js'),
-    import('./services/backgroundService.js'),
-    import('./services/templateService.js'),
-    import('./services/guestService.js'),
-  ])
+const [
+  { createApp },
+  config,
+  { ensureOwnerAccount, cleanupSessions },
+  stores,
+  { ensureBuiltInBackgrounds, ensurePublicTemplateAssets },
+  templateService,
+  guestService,
+] = await Promise.all([
+  import('./app.js'),
+  import('./config.js'),
+  import('./services/authService.js'),
+  import('./services/stores.js'),
+  import('./services/backgroundService.js'),
+  import('./services/templateService.js'),
+  import('./services/guestService.js'),
+])
 
 const { PORT, STORAGE_DIR, APP_URL, IS_PROD, PATHS } = config
 
@@ -36,6 +43,7 @@ async function bootstrap(): Promise<void> {
   await ensureFile(stores.logsStore, PATHS.logs)
   await ensureFile(stores.settingsStore, PATHS.settings)
 
+  await ensurePublicTemplateAssets()
   await ensureBuiltInBackgrounds()
   const credentials = await ensureOwnerAccount()
   await templateService.ensureTemplatePreviews()
@@ -55,7 +63,7 @@ async function bootstrap(): Promise<void> {
     console.log(`  Armazenamento: ${STORAGE_DIR}`)
     if (credentials) {
       console.log('')
-      console.log('  Conta de administrador criada na primeira execução (ver storage/CREDENCIAIS-INICIAIS.txt).')
+      console.log(`  Conta de administrador criada na primeira execução (ver ${STORAGE_DIR}\\CREDENCIAIS-INICIAIS.txt).`)
     }
     console.log('')
   })

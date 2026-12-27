@@ -11,3 +11,8 @@ storage/
 
 # Modelos personalizados criados pelo painel (ficheiros gerados em runtime).
 public/templates/personalizado-*/
+
+# Tauri: binários, recursos preparados (Node portátil, dist, node_modules nativo) e código gerado.
+src-tauri/target/
+src-tauri/resources/
+src-tauri/gen/

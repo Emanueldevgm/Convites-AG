@@ -5,8 +5,8 @@ Plataforma privada de gestão de convites para a **Cerimónia de Pedido** de
 **30 de Janeiro de 2027, às 19h30**, no **Salão do Complexo Escolar São
 Francisco de Assis — Negage (Missão)**.
 
-Cada convidado recebe um convite em imagem PNG com o seu nome, mesa e um
-**código QR único**. A entrada é confirmada numa página de validação
+Cada convidado recebe um convite em imagem PNG **4K (2160×3240 px nos modelos
+base)** com o seu nome, mesa e um **código QR único**. A entrada é confirmada numa página de validação
 móvel, protegida por sessão de administrador, que lê o QR Code pela câmara
 ou aceita o código manualmente. Cada convite só pode ser aprovado **uma
 única vez**.
@@ -30,9 +30,15 @@ ou aceita o código manualmente. Cada convite só pode ser aprovado **uma
   O modelo seleccionado aplica-se a todos os convites emitidos a partir
   desse momento.
 - **Emissão de convites** individual ou em massa: trabalho assíncrono em
-  segundo plano (`job`), imagem PNG personalizada com nome, mesa e QR Code
+  segundo plano (`job`), imagem PNG 4K personalizada com nome, mesa e QR Code
   único, pré-visualização autenticada, download individual e **ZIP** de
-  vários/todos os convites.
+  vários/todos os convites. Os fundos integrados e os fundos personalizados
+  são guardados/gerados em 2160×3240 px e o QR Code é desenhado à resolução
+  física final.
+- **Aplicação desktop offline para Windows** (Tauri): inclui Node.js portátil
+  e o servidor Express embutido; os dados ficam em `%APPDATA%` e a interface
+  abre em `http://localhost:8791` sem precisar de internet nem de Node
+  instalado.
 - **Validação na entrada** (`/validar` e `/validar/:token`): leitura de QR
   Code pela câmara ou introdução manual, com resultado
   `Aprovado` / `Já utilizado` / `Cancelado` / `Inválido`. Validação atómica:
@@ -60,6 +66,7 @@ ou aceita o código manualmente. Cada convite só pode ser aprovado **uma
 | Geração de imagem | `@napi-rs/canvas` + `qrcode` |
 | Exportações | CSV próprio (UTF-8 com BOM, `;`) e ZIP via `jszip` |
 | Armazenamento | Ficheiros JSON locais em `storage/` (sem base de dados) |
+| Desktop Windows | Tauri 2 + WebView2 + Node.js portátil embutido (instalador NSIS/MSI) |
 
 O servidor TypeScript vive em `server/` e é partilhado com o front-end
 através dos tipos em `shared/types.ts`. Em produção, o servidor Express
@@ -116,8 +123,58 @@ Guarde as credenciais num local seguro, altere a palavra-passe no painel
 | `npm run build` | Compila o SPA (`dist/`) e o servidor (`dist-server/index.js`) |
 | `npm start` | Arranca o servidor de produção (`node dist-server/index.js --prod`) |
 | `npm run typecheck` | Verificação de tipos TypeScript |
-| `npm run assets` | Regenera fundos/pré-visualizações dos modelos integrados |
+| `npm run assets` | Regenera fundos 4K/pré-visualizações dos modelos integrados |
 | `npm run preview` | Pré-visualização estática do build do Vite (sem API) |
+| `npm run desktop:build` | Compila a app desktop Windows (Tauri) e gera instaladores `.exe`/MSI |
+| `npm run desktop:dev` | Executa a app desktop em modo desenvolvimento |
+
+### Aplicação desktop Windows offline (Tauri)
+
+O instalador desktop inclui o servidor Express já compilado (`dist-server`),
+o SPA (`dist`), os modelos públicos, as fontes e um **Node.js portátil**
+(`src-tauri/resources/runtime/node.exe`), pelo que não é necessário ter Node.js
+nem internet na máquina do utilizador.
+
+Para gerar os instaladores é necessário ter Node.js, Rust/Cargo e o Tauri CLI
+(`@tauri-apps/cli`, já nas `devDependencies`):
+
+```powershell
+npm install
+npm run desktop:build
+```
+
+O script prepara `src-tauri/resources` (Node portátil, `dist`, `dist-server`,
+`public`, fontes e módulo nativo `@napi-rs/canvas`) e compila os instaladores
+em:
+
+```
+src-tauri/target/release/bundle/nsis/Convites Manuel e Joelma_2.0.0_x64-setup.exe
+src-tauri/target/release/bundle/msi/Convites Manuel e Joelma_2.0.0_x64_en-US.msi
+```
+
+(O nome exacto pode variar ligeiramente com a versão do Tauri.)
+
+Ao abrir a aplicação:
+
+- O backend local é iniciado automaticamente na porta `8791` (apenas
+  `127.0.0.1`/`localhost`) e a janela aponta para `http://localhost:8791`.
+- Os dados persistem em
+  `%APPDATA%\com.manueljoelma.convites\storage` (evento, convidados, convites,
+  sessões, cópias de segurança e imagens PNG geradas).
+- Os modelos públicos graváveis (incluindo fundos personalizados criados no
+  painel) ficam em `%APPDATA%\com.manueljoelma.convites\public`.
+- As credenciais iniciais são gravadas em
+  `%APPDATA%\com.manueljoelma.convites\storage\CREDENCIAIS-INICIAIS.txt` na
+  primeira execução.
+- A aplicação funciona offline; o Windows necessita apenas do **WebView2
+  Runtime** (já incluído no Windows 10/11 actualizado).
+- **QR Codes no desktop**: por omissão os QR Codes apontam para
+  `http://localhost:8791/validar/<token>`, que só é acessível no próprio PC.
+  Para validar com telemóvel na mesma rede ou na internet, publique a versão
+  web com um domínio/URL acessível, defina `APP_URL` nesse servidor e emita os
+  convites a partir dessa instância (ou recompile o desktop com
+  `APP_URL`/`PORT` acessíveis). A validação manual do token continua a
+  funcionar offline no PC.
 
 ### Produção
 
@@ -147,6 +204,7 @@ projecto (carregado automaticamente pelo servidor).
 | `EXTRA_ORIGENS` | — | Origens adicionais permitidas para pedidos com efeitos, separadas por vírgula |
 | `TRUST_PROXY` | — | `1` para confiar no cabeçalho `X-Forwarded-*` quando atrás de proxy inverso |
 | `APP_ROOT` | directório actual | Raiz do projecto (onde estão `public/`, `dist/`, `server/assets/`) |
+| `PUBLIC_DIR` | `<APP_ROOT>/public` | Pasta pública gravável (no desktop aponta para `%APPDATA%`; os modelos integrados são copiados de `APP_ROOT/public/templates` na primeira execução) |
 | `COOKIE_SECURE` | — | `1` força o atributo `Secure` no cookie de sessão (activado automaticamente se `APP_URL` for `https://`) |
 | `NODE_ENV` | — | `production` activa o modo de produção |
 
@@ -258,9 +316,10 @@ storage/
 - O restauro valida o conteúdo e reconcilia estados derivados (por exemplo,
   estados de convidados/convites e pré-visualizações de modelos). Faça o
   download/backup da pasta `storage/` antes de operações de manutenção.
-- Modelos personalizados ficam em `public/templates/<id>/` (fundo e
-  pré-visualização). Os modelos integrados (`modelo-01`, `modelo-02`) são
-  gerados programaticamente por `server/services/backgroundService.ts`.
+- Modelos personalizados ficam em `public/templates/<id>/` (fundo em 4K e
+  pré-visualização); no desktop, em `%APPDATA%\com.manueljoelma.convites\public\templates`.
+  Os modelos integrados (`modelo-01`, `modelo-02`) são gerados
+  programaticamente em 2160×3240 px por `server/services/backgroundService.ts`.
 
 ### Matriz de estados
 
@@ -347,6 +406,8 @@ convite-main/
 │   ├── favicon.svg
 │   └── templates/               Fundos/pré-visualizações dos modelos
 ├── scripts/build-server.mjs     Bundle do servidor para dist-server/index.js
+├── scripts/prepare-tauri.mjs    Prepara recursos desktop (Node portátil, dist, fontes, canvas)
+├── src-tauri/                   Aplicação Tauri (Rust, configuração, ícones e instaladores)
 ├── storage/                     Dados privados (não versionado)
 ├── index.html
 ├── tailwind.config.js / postcss.config.js / vite.config.js / tsconfig.json
@@ -373,6 +434,12 @@ convite-main/
   protegidos (erro `409`).
 - **`npm run dev` não arranca**: verifique se as portas `8787` e `5173`
   estão livres.
+- **App desktop não abre ou fica em branco**: confirme que a porta `8791`
+  está livre e que o WebView2 Runtime está instalado. Os dados e as
+  credenciais iniciais estão em `%APPDATA%\com.manueljoelma.convites`.
+- **Build desktop falha por falta de `node.exe`**: coloque o Node.js portátil
+  x64 em `src-tauri/resources/runtime/node.exe` antes de executar
+  `npm run desktop:build` (o ficheiro não é versionado no Git).
 - **Acentos corrompidos em CSV**: os ficheiros são exportados em UTF-8 com
   BOM e separador `;`; abra-os no Excel/LibreOffice directamente ou
   importe como UTF-8.

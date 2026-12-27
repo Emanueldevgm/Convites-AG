@@ -126,7 +126,7 @@ function InvitationPreviewModal({
       open={invitation !== null}
       onClose={onClose}
       title={invitation ? `Convite de ${invitation.guestName}` : 'Pré-visualização do convite'}
-      description="Imagem PNG final, pronta a enviar ao convidado. Contém o nome e o código QR exclusivo."
+      description="Imagem PNG 4K final, pronta a enviar ao convidado. Contém o nome e o código QR exclusivo."
       icon={Eye}
       size="xl"
       footer={

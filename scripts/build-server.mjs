@@ -8,11 +8,9 @@ import path from 'node:path'
 import fs from 'node:fs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
-const external = [
-  ...Object.keys(pkg.dependencies ?? {}).filter((name) => !name.startsWith('@types/')),
-  'node:*',
-]
+// Só o módulo nativo do canvas fica externo; as restantes dependências do
+// servidor são incluídas no bundle para o desktop funcionar sem node_modules extra.
+const external = ['@napi-rs/canvas', 'node:*']
 
 await build({
   entryPoints: [path.join(root, 'server', 'index.ts')],
@@ -21,7 +19,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node20',
-  packages: 'external',
+  packages: 'bundle',
   external,
   sourcemap: false,
   minify: false,

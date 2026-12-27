@@ -1,7 +1,13 @@
+import type { Dirent } from 'node:fs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createCanvas, type CanvasRenderingContext2D as Ctx } from '@napi-rs/canvas'
-import { PUBLIC_TEMPLATES_DIR } from '../config.js'
+import { PUBLIC_TEMPLATES_DIR, SOURCE_PUBLIC_TEMPLATES_DIR } from '../config.js'
+
+const BUILT_IN_WIDTH = 1024
+const BUILT_IN_HEIGHT = 1536
+/** Escala dos fundos integrados para exportação 4K (2160×3240). */
+const BUILT_IN_EXPORT_SCALE = 2160 / BUILT_IN_WIDTH
 
 /**
  * Gerador programático dos fundos decorativos dos modelos integrados.
@@ -497,11 +503,14 @@ function drawSilk(ctx: Ctx, variant: 'top-right' | 'bottom-left', w: number, h: 
 /* Modelo 01                                                           */
 /* ------------------------------------------------------------------ */
 
-function renderModelo01(): Buffer {
-  const W = 1024
-  const H = 1536
-  const canvas = createCanvas(W, H)
+function renderModelo01(scale = 1): Buffer {
+  const W = BUILT_IN_WIDTH
+  const H = BUILT_IN_HEIGHT
+  const canvas = createCanvas(Math.round(W * scale), Math.round(H * scale))
   const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
 
   drawPaper(ctx, W, H, '#FDF8EC', '#F8EFDE', 20270130)
   drawFrame(ctx, W, H, { outer: '#C09A4C', inner: '#C9A862', hairline: 'rgba(180,140,70,0.45)' })
@@ -568,11 +577,14 @@ function renderModelo01(): Buffer {
 /* Modelo 02                                                           */
 /* ------------------------------------------------------------------ */
 
-function renderModelo02(): Buffer {
-  const W = 1024
-  const H = 1536
-  const canvas = createCanvas(W, H)
+function renderModelo02(scale = 1): Buffer {
+  const W = BUILT_IN_WIDTH
+  const H = BUILT_IN_HEIGHT
+  const canvas = createCanvas(Math.round(W * scale), Math.round(H * scale))
   const ctx = canvas.getContext('2d')
+  ctx.scale(scale, scale)
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
 
   drawPaper(ctx, W, H, '#FFFDFA', '#FBF5EC', 20270131)
   drawFrame(ctx, W, H, { outer: '#C9AE84', inner: '#DCC5A2', hairline: 'rgba(190,160,120,0.4)' }, 24)
@@ -609,12 +621,37 @@ function renderModelo02(): Buffer {
   return canvas.toBuffer('image/png')
 }
 
-const BUILDERS: Record<string, () => Buffer> = {
+const BUILDERS: Record<string, (scale?: number) => Buffer> = {
   'modelo-01': renderModelo01,
   'modelo-02': renderModelo02,
 }
 
-/** Garante que os fundos dos modelos integrados existem em public/templates. */
+/**
+ * Copia os modelos públicos fornecidos com a aplicação para o diretório público
+ * gravável (ex.: %APPDATA% no desktop) sem sobrescrever ficheiros existentes.
+ */
+export async function ensurePublicTemplateAssets(): Promise<void> {
+  const source = path.resolve(SOURCE_PUBLIC_TEMPLATES_DIR)
+  const destination = path.resolve(PUBLIC_TEMPLATES_DIR)
+  if (source === destination) return
+  await fs.mkdir(destination, { recursive: true })
+  let entries: Dirent[]
+  try {
+    entries = await fs.readdir(source, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    if (entry.name.startsWith('personalizado-')) continue
+    await fs.cp(path.join(source, entry.name), path.join(destination, entry.name), {
+      recursive: true,
+      force: false,
+      errorOnExist: false,
+    })
+  }
+}
+
+/** Garante que os fundos dos modelos integrados existem em public/templates (4K). */
 export async function ensureBuiltInBackgrounds(options: { force?: boolean } = {}): Promise<void> {
   for (const [id, build] of Object.entries(BUILDERS)) {
     const dir = path.join(PUBLIC_TEMPLATES_DIR, id)
@@ -630,7 +667,7 @@ export async function ensureBuiltInBackgrounds(options: { force?: boolean } = {}
     }
     if (exists) continue
     await fs.mkdir(dir, { recursive: true })
-    await fs.writeFile(file, build())
+    await fs.writeFile(file, build(BUILT_IN_EXPORT_SCALE))
   }
 }
 

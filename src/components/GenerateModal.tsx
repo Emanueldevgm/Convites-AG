@@ -113,7 +113,7 @@ export default function GenerateModal({ request, onClose, onFinished }: Generate
       open={Boolean(request)}
       onClose={onClose}
       title="Gerar convites personalizados"
-      description="Cada convite é renderizado em PNG com o nome do convidado e um código QR único."
+      description="Cada convite é renderizado em PNG 4K com o nome do convidado e um código QR único."
       icon={Ticket}
       size="md"
       closeOnBackdrop={!running}

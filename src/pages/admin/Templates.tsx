@@ -196,7 +196,7 @@ function CreateTemplateModal({
       open={open}
       onClose={onClose}
       title="Novo modelo personalizado"
-      description="Envie uma imagem de fundo (1024 × 1536 px recomendado) e escolha um modelo base para herdar a disposição dos textos."
+      description="Envie uma imagem de fundo em alta resolução (2160 × 3240 px recomendado) e escolha um modelo base para herdar a disposição dos textos."
       icon={ImagePlus}
       size="lg"
       closeOnBackdrop={!submitting}
@@ -285,8 +285,8 @@ function CreateTemplateModal({
                 <div className="min-w-0 flex-1 text-center sm:text-left">
                   <p className="break-words text-sm font-medium text-ink">{file.name}</p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    {(file.size / (1024 * 1024)).toFixed(2)} MB · será ajustada para as dimensões do modelo base
-                    {base ? ` (${base.width} × ${base.height} px)` : ''}
+                    {(file.size / (1024 * 1024)).toFixed(2)} MB · será ajustada para a exportação 4K
+                    {base ? ` (2160 × ${Math.round(2160 * (base.height / base.width))} px)` : ''}
                   </p>
                   <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     <Button variant="outline" size="sm" icon={Upload} onClick={() => inputRef.current?.click()}>
@@ -638,7 +638,7 @@ export default function Templates() {
               </span>
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-gold-light" aria-hidden="true" />
-                Exportação em PNG de alta resolução
+                Exportação em PNG 4K de alta qualidade
               </span>
             </div>
           </div>

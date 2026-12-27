@@ -14,7 +14,11 @@
     "assets": "tsx server/scripts/build-assets.ts",
     "icons": "node scripts/generate-pwa-icons.mjs",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "desktop:build": "npm run build && node scripts/prepare-tauri.mjs && tauri build",
+    "desktop:build:prepare": "npm run build && node scripts/prepare-tauri.mjs",
+    "desktop:dev": "tauri dev"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
@@ -33,6 +37,7 @@
     "react-scroll-parallax": "3.5.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
