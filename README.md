@@ -148,8 +148,8 @@ O script prepara `src-tauri/resources` (Node portátil, `dist`, `dist-server`,
 em:
 
 ```
-src-tauri/target/release/bundle/nsis/Convites Manuel e Joelma_2.0.0_x64-setup.exe
-src-tauri/target/release/bundle/msi/Convites Manuel e Joelma_2.0.0_x64_en-US.msi
+src-tauri/target/release/bundle/nsis/Convites Manuel e Joelma_2.0.1_x64-setup.exe
+src-tauri/target/release/bundle/msi/Convites Manuel e Joelma_2.0.1_x64_en-US.msi
 ```
 
 (O nome exacto pode variar ligeiramente com a versão do Tauri.)
@@ -158,6 +158,8 @@ Ao abrir a aplicação:
 
 - O backend local é iniciado automaticamente na porta `8791` (apenas
   `127.0.0.1`/`localhost`) e a janela aponta para `http://localhost:8791`.
+- É uma aplicação de **instância única**: abrir novamente o atalho foca a
+  janela já aberta em vez de iniciar outro servidor.
 - Os dados persistem em
   `%APPDATA%\com.manueljoelma.convites\storage` (evento, convidados, convites,
   sessões, cópias de segurança e imagens PNG geradas).

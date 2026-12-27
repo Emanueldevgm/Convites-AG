@@ -28,6 +28,13 @@ fn write_desktop_log(log_path: &std::path::Path, message: &str) {
 pub fn run() {
   use tauri::Manager;
   let app = tauri::Builder::default()
+    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+      if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+      }
+    }))
     .setup(|app| {
       use std::{
         net::TcpStream,
@@ -93,31 +100,51 @@ pub fn run() {
         ),
       );
 
-      let mut command = Command::new(&node);
-      command
-        .arg(server_script)
-        .arg("--prod")
-        .env("PORT", "8791")
-        .env("APP_URL", "http://localhost:8791")
-        .env("STORAGE_DIR", &storage_dir)
-        .env("PUBLIC_DIR", &public_dir)
-        .env("APP_ROOT", &app_root)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit());
+      let addr: std::net::SocketAddr = "127.0.0.1:8791".parse().expect("endereço válido");
+      let server_already_running =
+        TcpStream::connect_timeout(&addr, Duration::from_millis(150)).is_ok();
+      let mut child: Option<Child> = None;
 
-      let child: Child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => {
-          write_desktop_log(&desktop_log, &format!("Falha ao iniciar servidor offline: {error}"));
-          return Ok(());
+      if server_already_running {
+        write_desktop_log(
+          &desktop_log,
+          "Servidor local já está disponível na porta 8791; a reutilizar.",
+        );
+      } else {
+        let server_log_path = app_dir.join("server.log");
+        let server_log_out = std::fs::File::create(&server_log_path).ok();
+        let server_log_err = server_log_out.as_ref().and_then(|file| file.try_clone().ok());
+
+        let mut command = Command::new(&node);
+        command
+          .arg(&server_script)
+          .arg("--prod")
+          .env("PORT", "8791")
+          .env("APP_URL", "http://localhost:8791")
+          .env("STORAGE_DIR", &storage_dir)
+          .env("PUBLIC_DIR", &public_dir)
+          .env("APP_ROOT", &app_root)
+          .stdout(server_log_out.map(Stdio::from).unwrap_or_else(Stdio::null))
+          .stderr(server_log_err.map(Stdio::from).unwrap_or_else(Stdio::null));
+
+        match command.spawn() {
+          Ok(spawned) => {
+            write_desktop_log(
+              &desktop_log,
+              &format!("Servidor offline iniciado (pid {}).", spawned.id()),
+            );
+            child = Some(spawned);
+          }
+          Err(error) => {
+            write_desktop_log(
+              &desktop_log,
+              &format!("Falha ao iniciar servidor offline: {error}"),
+            );
+          }
         }
-      };
-      write_desktop_log(
-        &desktop_log,
-        &format!("Servidor offline iniciado (pid {}).", child.id()),
-      );
+      }
 
-      let child_state = Arc::new(Mutex::new(Some(child)));
+      let child_state = Arc::new(Mutex::new(child));
       app_handle.manage(child_state);
 
       let app_handle_for_thread = app_handle.clone();
